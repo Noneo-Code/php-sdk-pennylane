@@ -1,6 +1,6 @@
 {
     "name": "noneo/sdk-pennylane",
-    "description": "SDK pour l'accès à l'API Pennylane",
+    "description": "SDK PHP pour l'API Pennylane (Company v2 et Firm v1) : facturation, comptabilité, banque, e-invoicing et webhooks.",
     "type": "library",
     "license": "MIT",
     "autoload": {
