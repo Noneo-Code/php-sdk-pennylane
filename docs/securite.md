@@ -13,7 +13,7 @@ Trois invariants s'appliquent à tous les connecteurs (`Pennylane`,
   `RedirectException`. Une API JSON ne redirige pas ; suivre un 301 rejouerait
   l'en-tête `Authorization` vers l'hôte annoncé par la réponse — un tiers,
   potentiellement.
-- **`User-Agent` identifiant**, de la forme `noneo-sdk-pennylane/0.1.0`, pour
+- **`User-Agent` identifiant**, de la forme `noneo-sdk-pennylane/x.y.z`, pour
   que le support Pennylane retrouve nos appels dans leurs journaux. La version
   vit dans `Pennylane::VERSION` et suit le CHANGELOG.
 

@@ -9,6 +9,13 @@ Chaque version publiée porte un tag Git `vX.Y.Z` correspondant à sa section.
 
 ## [Non publié]
 
+### Corrigé
+
+- `Pennylane::VERSION`, et avec elle l'en-tête `User-Agent` de toutes les
+  requêtes (`noneo-sdk-pennylane/x.y.z`), annonçait encore `0.1.0` depuis la
+  1.0.0 : la constante n'avait pas suivi les publications. Elle est réalignée
+  sur la dernière version du CHANGELOG, ce que vérifie un test.
+
 ## [1.0.1] - 2026-11-25
 
 ### Corrigé
