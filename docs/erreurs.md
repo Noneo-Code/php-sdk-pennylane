@@ -3,7 +3,8 @@
 ## Hiérarchie d'exceptions
 
 Les erreurs Pennylane sont exposées via une hiérarchie d'exceptions dédiée,
-jamais la `RequestException` générique de Saloon :
+jamais la `RequestException` générique de Saloon — à une exception près, le
+flux OAuth, décrit dans [OAuth 2.0](oauth.md) :
 
 | Statut | Exception | Accesseurs |
 |---|---|---|
@@ -31,11 +32,14 @@ journaliser le jeton. Seules des copies sont conservées :
 
 - `responseBody()` — corps brut **tronqué à 2 000 octets**, sur une frontière
   de caractère UTF-8 ; un 502 HTML de proxy pèse parfois des centaines de Ko ;
-- `responseHeaders()` — en-têtes retenus sur **allowlist** (`Retry-After`,
-  `Content-Type`, `Date`, `Location`, `X-Request-Id`, `X-Correlation-Id` et les
-  familles `RateLimit-*`). Un en-tête hors liste — `Set-Cookie` en tête — est
-  écarté plutôt que deviné ;
-- `error()` et `getMessage()` — tronqués à 500 caractères.
+- `responseHeaders()` — en-têtes retenus sur **allowlist** fermée
+  (`Retry-After`, `Content-Type`, `Date`, `Location`, `X-Request-Id`,
+  `X-Correlation-Id`, et `RateLimit-Limit`, `RateLimit-Remaining`,
+  `RateLimit-Reset`, avec ou sans préfixe `X-`). Un en-tête hors liste —
+  `Set-Cookie` en tête, mais aussi un `RateLimit-Policy` — est écarté plutôt
+  que deviné ;
+- `error()` et `getMessage()` — tronqués à 500 octets, eux aussi sur une
+  frontière de caractère UTF-8.
 
 ```php
 try {

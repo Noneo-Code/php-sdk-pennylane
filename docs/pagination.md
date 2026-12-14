@@ -53,5 +53,5 @@ pages suivantes non filtrées.
   dans une section `included` que `CursorPage` ne modélise pas. L'exposer
   seul rendrait un résultat inaccessible.
 - La borne haute de `limit` n'est pas validée localement : elle vaut 100 sur la
-  plupart des endpoints mais 1000 sur quatorze d'entre eux. Un dépassement
-  remonte en `BadRequestException`.
+  plupart des endpoints mais 1000 sur seize d'entre eux (douze côté Company,
+  quatre côté Firm). Un dépassement remonte en `BadRequestException`.

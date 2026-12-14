@@ -26,3 +26,9 @@ $pennylane = new Pennylane($accessToken->token);
 métier (HTTPS obligatoire, redirections non suivies) et accepte les mêmes
 réglages de timeouts — voir [Sécurité](securite.md) et
 [Erreurs, rate limit et timeouts](erreurs.md).
+
+Ses erreurs, en revanche, ne passent pas par la hiérarchie de
+`PennylaneException` : un refus du serveur d'autorisation (code expiré, refresh
+token révoqué…) remonte en `RequestException` de Saloon. Celle-ci retient la
+requête d'origine, dont le corps porte le `client_secret` : ne la journalisez
+pas telle quelle, ni ne l'envoyez à un outil de suivi d'erreurs.
