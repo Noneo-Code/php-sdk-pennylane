@@ -14,7 +14,8 @@ use PHPUnit\Framework\TestCase;
  * Une documentation qui ment coûte plus cher qu'une documentation absente :
  * le lecteur copie, colle, et découvre l'erreur en production. Les blocs PHP
  * du README et des guides de `docs/` sont donc confrontés aux signatures
- * réelles : appels de ressource, `use` du SDK et constructeurs.
+ * réelles : appels de ressource, `use` du SDK, constructeurs, constantes, cas
+ * d'enum et méthodes statiques.
  */
 final class DocumentationExamplesTest extends TestCase
 {
@@ -153,23 +154,78 @@ final class DocumentationExamplesTest extends TestCase
         $seen = 0;
 
         foreach (self::phpBlocks() as $file => $code) {
-            $imports = [];
-
-            foreach (self::imports($code) as $symbol) {
-                $imports[substr($symbol, (int) strrpos($symbol, '\\') + 1)] = $symbol;
-            }
-
             preg_match_all('/\bnew\s+(\\\\?[A-Z][\w\\\\]*)\s*'.self::ARGUMENTS.'/', $code, $matches, PREG_SET_ORDER);
 
             foreach ($matches as $match) {
-                $name = ltrim($match[1], '\\');
-                $class = str_starts_with($name, self::SDK_NAMESPACE) ? $name : ($imports[$name] ?? null);
+                $class = self::resolve($match[1], $code);
 
                 if (null === $class) {
                     continue;
                 }
 
-                yield sprintf('%s : new %s() #%d', $file, $name, ++$seen) => [$class, self::namedArguments($match['arguments'])];
+                yield sprintf('%s : new %s() #%d', $file, ltrim($match[1], '\\'), ++$seen) => [$class, self::namedArguments($match['arguments'])];
+            }
+        }
+    }
+
+    /**
+     * Un cas d'enum ou une méthode statique qui n'existe pas — un motif de
+     * refus inventé, par exemple — ne se voit qu'à l'exécution.
+     */
+    #[DataProvider('documentedStaticMembers')]
+    public function testEveryDocumentedStaticMemberExists(string $class, string $member, bool $called): void
+    {
+        if (!class_exists($class) && !interface_exists($class)) {
+            self::fail(sprintf('La documentation référence %s, qui n\'existe pas.', $class));
+        }
+
+        if (!$called) {
+            self::assertTrue(
+                \defined($class.'::'.$member),
+                sprintf('La documentation référence %s::%s, ni constante ni cas d\'enum.', $class, $member),
+            );
+
+            return;
+        }
+
+        self::assertTrue(
+            method_exists($class, $member),
+            sprintf('La documentation appelle %s::%s(), qui n\'existe pas.', $class, $member),
+        );
+
+        $method = new \ReflectionMethod($class, $member);
+
+        self::assertTrue(
+            $method->isStatic() && $method->isPublic(),
+            sprintf('La documentation appelle %s::%s() statiquement, sans que la méthode le permette.', $class, $member),
+        );
+    }
+
+    /**
+     * Les `Classe::MEMBRE` et `Classe::methode(…)` dont la classe relève du
+     * SDK, nommée en entier ou importée dans la même page.
+     *
+     * @return iterable<string, array{string, string, bool}>
+     */
+    public static function documentedStaticMembers(): iterable
+    {
+        $seen = 0;
+
+        foreach (self::phpBlocks() as $file => $code) {
+            preg_match_all('/(?<![\w\\\\$])(\\\\?[A-Z][\w\\\\]*)::(\w+)(\s*\()?/', $code, $matches, PREG_SET_ORDER);
+
+            foreach ($matches as $match) {
+                $class = self::resolve($match[1], $code);
+
+                if (null === $class || 'class' === $match[2]) {
+                    continue;
+                }
+
+                // Un groupe final non capturé est absent du tableau, pas vide.
+                $called = isset($match[3]);
+                $label = sprintf('%s : %s::%s%s #%d', $file, ltrim($match[1], '\\'), $match[2], $called ? '()' : '', ++$seen);
+
+                yield $label => [$class, $match[2], $called];
             }
         }
     }
@@ -244,6 +300,28 @@ final class DocumentationExamplesTest extends TestCase
         }
 
         return $blocks;
+    }
+
+    /**
+     * Le nom complet d'une classe du SDK, qu'elle soit nommée en entier ou
+     * importée par un `use` du même fichier ; `null` pour une classe étrangère
+     * au SDK (`Response`, `Psr16Cache`…), que ce test n'a pas à juger.
+     */
+    private static function resolve(string $name, string $code): ?string
+    {
+        $name = ltrim($name, '\\');
+
+        if (str_starts_with($name, self::SDK_NAMESPACE)) {
+            return $name;
+        }
+
+        foreach (self::imports($code) as $symbol) {
+            if (str_ends_with('\\'.$symbol, '\\'.$name)) {
+                return $symbol;
+            }
+        }
+
+        return null;
     }
 
     /**
