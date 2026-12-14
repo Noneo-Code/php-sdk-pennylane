@@ -1,7 +1,7 @@
 # Documentation — noneo/sdk-pennylane
 
-SDK PHP pour l'API [Pennylane](https://pennylane.readme.io) — Company API v2
-et Firm API v1.
+SDK PHP pour l'API [Pennylane](https://pennylane.readme.io) (Company v2 et
+Firm v1) : facturation, comptabilité, banque, e-invoicing et webhooks.
 
 ## Guides
 
