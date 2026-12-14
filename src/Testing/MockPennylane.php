@@ -99,17 +99,25 @@ final class MockPennylane
         return new MockedResponse($status, $body);
     }
 
+    /**
+     * Les clients du mock ne rejouent rien (`maxRetries: 0`) : une réponse de
+     * la file sert une requête et une seule, et un 429 ou un 5xx lève tout de
+     * suite, sans les délais d'attente de la politique de rejeu.
+     */
     public function pennylane(): Pennylane
     {
-        $pennylane = new Pennylane('mock-token');
+        $pennylane = new Pennylane('mock-token', maxRetries: 0);
         $pennylane->connector()->withMockClient($this->mockClient);
 
         return $pennylane;
     }
 
+    /**
+     * Même absence de rejeu que {@see self::pennylane()}.
+     */
     public function firm(): PennylaneFirm
     {
-        $firm = new PennylaneFirm('mock-token');
+        $firm = new PennylaneFirm('mock-token', maxRetries: 0);
         $firm->connector()->withMockClient($this->mockClient);
 
         return $firm;

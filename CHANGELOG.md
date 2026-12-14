@@ -23,6 +23,12 @@ Chaque version publiée porte un tag Git `vX.Y.Z` correspondant à sa section.
 
 ### Corrigé
 
+- Les clients de `MockPennylane` (`pennylane()`, `firm()`) gardaient la
+  politique de rejeu par défaut : un `error(429)` ou un `error(5xx)` était
+  rejoué jusqu'à trois fois, avec de vrais délais d'attente (près de 3 s par
+  test), et chaque rejeu consommait la réponse suivante d'une file
+  séquentielle, d'où une `UnexpectedRequestException` à la place de
+  l'exception attendue. Ils sont désormais construits avec `maxRetries: 0`.
 - `Pennylane::VERSION`, et avec elle l'en-tête `User-Agent` de toutes les
   requêtes (`noneo-sdk-pennylane/x.y.z`), annonçait encore `0.1.0` depuis la
   1.0.0 : la constante n'avait pas suivi les publications. Elle est réalignée

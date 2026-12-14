@@ -6,6 +6,8 @@ namespace Noneo\Sdk\Pennylane\Tests\Testing;
 
 use Noneo\Sdk\Pennylane\Dto\Journal\JournalDto;
 use Noneo\Sdk\Pennylane\Exception\NotFoundException;
+use Noneo\Sdk\Pennylane\Exception\RateLimitException;
+use Noneo\Sdk\Pennylane\Exception\ServerException;
 use Noneo\Sdk\Pennylane\Testing\MockPennylane;
 use Noneo\Sdk\Pennylane\Testing\UnexpectedRequestException;
 use PHPUnit\Framework\AssertionFailedError;
@@ -91,6 +93,46 @@ final class MockPennylaneTest extends TestCase
         $this->expectException(NotFoundException::class);
 
         $mock->pennylane()->journals()->get(9);
+    }
+
+    /**
+     * Sans rejeu, chaque réponse de la file sert une requête et une seule :
+     * le 503 lève tout de suite, au lieu d'être rejoué et de consommer la
+     * réponse suivante, que le test n'avait pas prévue pour cette requête.
+     */
+    public function testRetryableErrorsRaiseAtOnceInsteadOfBeingRetried(): void
+    {
+        $mock = MockPennylane::create([
+            MockPennylane::error(503),
+            MockPennylane::json($this->journalPayload()),
+        ]);
+
+        try {
+            $mock->pennylane()->journals()->get(42);
+            self::fail('Le 503 aurait dû lever une ServerException.');
+        } catch (ServerException) {
+        }
+
+        $mock->assertSent('GET', '/journals/42');
+        $mock->assertNothingElseSent();
+        self::assertSame(42, $mock->pennylane()->journals()->get(42)->id, 'La seconde réponse reste due.');
+    }
+
+    public function testFirmRateLimitErrorsRaiseAtOnceInsteadOfBeingRetried(): void
+    {
+        $mock = MockPennylane::create([
+            MockPennylane::error(429),
+            MockPennylane::json($this->journalPayload()),
+        ]);
+
+        try {
+            $mock->firm()->company(12)->journals()->get(42);
+            self::fail('Le 429 aurait dû lever une RateLimitException.');
+        } catch (RateLimitException) {
+        }
+
+        $mock->assertSent('GET', '/companies/12/journals/42');
+        $mock->assertNothingElseSent();
     }
 
     public function testAssertionsFailLoudly(): void
