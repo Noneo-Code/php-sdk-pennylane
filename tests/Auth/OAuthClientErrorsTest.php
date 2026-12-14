@@ -11,6 +11,7 @@ use Noneo\Sdk\Pennylane\Exception\PennylaneException;
 use Noneo\Sdk\Pennylane\Exception\RedirectException;
 use Noneo\Sdk\Pennylane\Exception\ServerException;
 use Noneo\Sdk\Pennylane\Exception\UnauthorizedException;
+use Noneo\Sdk\Pennylane\Tests\Support\FindsSaloonObjects;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Saloon\Http\Faking\MockClient;
@@ -25,6 +26,8 @@ use Saloon\Http\Faking\MockResponse;
  */
 final class OAuthClientErrorsTest extends TestCase
 {
+    use FindsSaloonObjects;
+
     private const CLIENT_SECRET = 'oauth-client-secret-never-to-be-logged';
 
     private string $ignoreArgs;
@@ -142,51 +145,5 @@ final class OAuthClientErrorsTest extends TestCase
         }
 
         self::fail('Un échec du flux OAuth doit lever une PennylaneException.');
-    }
-
-    /**
-     * Parcourt tout ce que l'exception retient — propriétés héritées et
-     * privées comprises, `previous` et trace incluses — à la recherche d'un
-     * objet Saloon, porte d'entrée vers la requête et son corps.
-     *
-     * @param array<int, true> $visited
-     *
-     * @return list<string> le chemin de chaque objet Saloon trouvé
-     */
-    private static function saloonObjectsReachableFrom(mixed $value, string $path = '$exception', array &$visited = []): array
-    {
-        if (is_array($value)) {
-            $found = [];
-
-            foreach ($value as $key => $item) {
-                array_push($found, ...self::saloonObjectsReachableFrom($item, $path.'['.$key.']', $visited));
-            }
-
-            return $found;
-        }
-
-        if (!is_object($value) || isset($visited[spl_object_id($value)])) {
-            return [];
-        }
-
-        $visited[spl_object_id($value)] = true;
-
-        if (str_starts_with($value::class, 'Saloon\\')) {
-            return [$path.' ('.$value::class.')'];
-        }
-
-        $found = [];
-
-        for ($class = new \ReflectionClass($value); false !== $class; $class = $class->getParentClass()) {
-            foreach ($class->getProperties() as $property) {
-                if ($property->isStatic() || !$property->isInitialized($value)) {
-                    continue;
-                }
-
-                array_push($found, ...self::saloonObjectsReachableFrom($property->getValue($value), $path.'->'.$property->getName(), $visited));
-            }
-        }
-
-        return $found;
     }
 }

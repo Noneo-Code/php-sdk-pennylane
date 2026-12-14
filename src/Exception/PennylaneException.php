@@ -29,7 +29,7 @@ abstract class PennylaneException extends \RuntimeException
      */
     private const MAX_BODY_LENGTH = 2_000;
 
-    private const MAX_MESSAGE_LENGTH = 500;
+    protected const MAX_MESSAGE_LENGTH = 500;
 
     /**
      * Allowlist et non denylist : les en-têtes utiles au diagnostic sont
@@ -253,7 +253,7 @@ abstract class PennylaneException extends \RuntimeException
      * caractère, si bien qu'un corps UTF-8 tronqué reste encodable en JSON.
      * Sur du binaire, elle se comporte comme `substr`.
      */
-    private static function truncate(string $value, int $maxLength): string
+    protected static function truncate(string $value, int $maxLength): string
     {
         if (strlen($value) <= $maxLength) {
             return $value;

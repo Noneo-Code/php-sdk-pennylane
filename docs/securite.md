@@ -25,6 +25,13 @@ alors sa valeur par `Object(SensitiveParameterValue)` dans les arguments de
 trace. Un test relit `src/` à chaque exécution et refuse tout nouveau paramètre
 au nom évocateur qui oublierait l'attribut.
 
+Les pannes réseau sont couvertes elles aussi. Sans réponse HTTP, Saloon
+lève une `FatalRequestException` qui retient la requête — en-tête
+`Authorization`, ou `client_secret` d'un appel OAuth. Le SDK la traduit en
+`ConnectionException` sans la chaîner, et n'en reprend que le message, expurgé
+de la query, du fragment et des identifiants des URL qu'il cite : la query
+porte des filtres, donc de la donnée métier, voire personnelle.
+
 **Réglage d'exploitation à vérifier :** activez
 
 ```ini

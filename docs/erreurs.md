@@ -3,10 +3,11 @@
 ## Hiérarchie d'exceptions
 
 Les erreurs Pennylane sont exposées via une hiérarchie d'exceptions dédiée,
-jamais la `RequestException` générique de Saloon — flux OAuth compris :
+jamais une exception de Saloon — flux OAuth et pannes réseau compris :
 
 | Statut | Exception | Accesseurs |
 |---|---|---|
+| aucune réponse (DNS, TLS, délai dépassé) | `ConnectionException` | `status()` vaut `0` |
 | 3xx | `RedirectException` | `location()` |
 | 400 | `BadRequestException` | `errorCode()`, `details()` |
 | 401 | `UnauthorizedException` | |
@@ -82,6 +83,7 @@ un `POST` sans risquer un doublon. La politique du SDK en découle.
 | 5xx | `GET`, `HEAD`, `PUT`, `DELETE` | Un 502 de proxy ne dit pas si Pennylane a traité l'appel — seules les méthodes idempotentes supportent le doute. |
 | 5xx | jamais `POST` ni `PATCH` | Rejouer un `POST /customer_invoices` créerait une seconde facture. |
 | 4xx (hors 429) | aucune | Une requête invalide le restera. |
+| aucune réponse | aucune | Rien ne dit si Pennylane a traité l'appel : `ConnectionException` laisse la décision à l'appelant. |
 
 Le délai d'attente suit le serveur quand il se prononce, et un backoff sinon :
 

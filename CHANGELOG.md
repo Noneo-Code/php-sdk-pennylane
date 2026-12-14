@@ -20,6 +20,15 @@ Chaque version publiée porte un tag Git `vX.Y.Z` correspondant à sa section.
   3xx), qui ne gardent aucun objet Saloon. Qui interceptait
   `Saloon\Exceptions\Request\RequestException` autour d'`OAuthClient` doit
   intercepter `PennylaneException`.
+- Une panne réseau (DNS, TLS, délai dépassé : aucune réponse HTTP) levait la
+  `FatalRequestException` de Saloon, qui retient la requête : en-tête
+  `Authorization` ou `client_secret` d'un appel OAuth. Les quatre connecteurs
+  (Company, Firm, scope d'entreprise, OAuth), envois de fichiers compris, la
+  traduisent désormais en `Exception\ConnectionException`, nouvelle
+  sous-classe de `PennylaneException` dont `status()` vaut `0`. L'exception
+  Saloon n'est pas chaînée, et son message n'est repris qu'expurgé : Guzzle y
+  cite l'URL complète, dont la query porte des filtres (donnée métier, voire
+  personnelle) ; query, fragment et identifiants d'URL sont retirés.
 
 ### Corrigé
 
