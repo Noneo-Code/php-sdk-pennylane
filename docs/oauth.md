@@ -27,8 +27,19 @@ métier (HTTPS obligatoire, redirections non suivies) et accepte les mêmes
 réglages de timeouts — voir [Sécurité](securite.md) et
 [Erreurs, rate limit et timeouts](erreurs.md).
 
-Ses erreurs, en revanche, ne passent pas par la hiérarchie de
-`PennylaneException` : un refus du serveur d'autorisation (code expiré, refresh
-token révoqué…) remonte en `RequestException` de Saloon. Celle-ci retient la
-requête d'origine, dont le corps porte le `client_secret` : ne la journalisez
-pas telle quelle, ni ne l'envoyez à un outil de suivi d'erreurs.
+Ses erreurs suivent la même hiérarchie : un refus du serveur d'autorisation
+(code expiré, refresh token révoqué…) lève une `PennylaneException` —
+`BadRequestException`, `UnauthorizedException`, etc. —, et un 3xx une
+`RedirectException`. Comme ailleurs, l'exception ne retient aucun objet
+Saloon : rien n'y mène à la requête, dont le corps porte le `client_secret`.
+
+```php
+use Noneo\Sdk\Pennylane\Exception\PennylaneException;
+
+try {
+    $accessToken = $oauth->getAccessToken($code);
+} catch (PennylaneException $e) {
+    $e->status();       // statut HTTP du refus
+    $e->responseBody(); // corps d'erreur OAuth, ex. {"error":"invalid_grant"}
+}
+```

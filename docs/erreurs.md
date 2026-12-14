@@ -3,8 +3,7 @@
 ## Hiérarchie d'exceptions
 
 Les erreurs Pennylane sont exposées via une hiérarchie d'exceptions dédiée,
-jamais la `RequestException` générique de Saloon — à une exception près, le
-flux OAuth, décrit dans [OAuth 2.0](oauth.md) :
+jamais la `RequestException` générique de Saloon — flux OAuth compris :
 
 | Statut | Exception | Accesseurs |
 |---|---|---|

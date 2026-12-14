@@ -9,11 +9,10 @@ Trois invariants s'appliquent à tous les connecteurs (`Pennylane`,
   `InsecureBaseUrlException` **avant** de partir : le jeton ne quitte jamais le
   process. Les hôtes de bouclage (`localhost`, `127.0.0.1`, `[::1]`) font
   exception, pour permettre un serveur d'enregistrement en tests d'intégration.
-- **Redirections non suivies.** `allow_redirects` est désactivé ; sur les
-  clients métier, un 3xx lève `RedirectException` (`OAuthClient` n'a pas cette
-  hiérarchie d'exceptions, voir [OAuth 2.0](oauth.md)). Une API JSON ne
-  redirige pas ; suivre un 301 rejouerait l'en-tête `Authorization` vers l'hôte
-  annoncé par la réponse — un tiers, potentiellement.
+- **Redirections non suivies.** `allow_redirects` est désactivé et un 3xx lève
+  `RedirectException`. Une API JSON ne redirige pas ; suivre un 301 rejouerait
+  l'en-tête `Authorization` vers l'hôte annoncé par la réponse — un tiers,
+  potentiellement.
 - **`User-Agent` identifiant**, de la forme `noneo-sdk-pennylane/x.y.z`, pour
   que le support Pennylane retrouve nos appels dans leurs journaux. La version
   vit dans `Pennylane::VERSION` et suit le CHANGELOG.

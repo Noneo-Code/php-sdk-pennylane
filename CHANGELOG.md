@@ -9,6 +9,18 @@ Chaque version publiée porte un tag Git `vX.Y.Z` correspondant à sa section.
 
 ## [Non publié]
 
+### Sécurité
+
+- Les échecs du flux OAuth (`OAuthClient::getAccessToken()`, `refresh()`,
+  `refreshIfExpired()`) levaient l'exception Saloon par défaut, qui retient la
+  `Response`, donc la requête de jeton et le `client_secret` de son corps : un
+  `Sentry::captureException()` suffisait à le journaliser. Ils lèvent
+  désormais les exceptions du SDK (`BadRequestException`,
+  `UnauthorizedException`, `ServerException`…, `RedirectException` sur un
+  3xx), qui ne gardent aucun objet Saloon. Qui interceptait
+  `Saloon\Exceptions\Request\RequestException` autour d'`OAuthClient` doit
+  intercepter `PennylaneException`.
+
 ### Corrigé
 
 - `Pennylane::VERSION`, et avec elle l'en-tête `User-Agent` de toutes les
