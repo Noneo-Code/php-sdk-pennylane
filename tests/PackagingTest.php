@@ -23,6 +23,12 @@ final class PackagingTest extends TestCase
         'einvoice_import.php',
     ];
 
+    /**
+     * En deçà, une section n'est qu'un titre et une phrase : de quoi faire
+     * passer une page vidée pour une page écrite.
+     */
+    private const MINIMUM_SECTION_LENGTH = 300;
+
     public function testLicenseFileCarriesTheMitTextDeclaredByComposer(): void
     {
         $license = self::read('LICENSE');
@@ -177,19 +183,61 @@ final class PackagingTest extends TestCase
 
     /**
      * Trois pans majeurs du SDK — webhooks, upload de fichiers, e-invoicing —
-     * étaient absents du README malgré leur présence dans `src/`.
+     * étaient absents du README malgré leur présence dans `src/`. Depuis que
+     * le README sert de sommaire aux guides de `docs/`, l'exigence porte sur
+     * l'ensemble : chaque pan a une section titrée, assez fournie pour ne pas
+     * être une coquille vide, avec au moins un exemple, et le README y mène.
      */
-    #[DataProvider('readmeSections')]
-    public function testReadmeDocumentsEveryMajorFeature(string $heading): void
+    #[DataProvider('majorFeatures')]
+    public function testEveryMajorFeatureIsDocumentedAndReachableFromTheReadme(string $title): void
     {
-        self::assertStringContainsString($heading, self::read('README.md'));
+        $readme = self::read('README.md');
+        $problems = [];
+
+        foreach (self::documentationFiles() as $file) {
+            $section = self::section(self::read($file), $title);
+
+            if (null === $section) {
+                continue;
+            }
+
+            $prose = trim((string) preg_replace('/^#{1,6} .*$/m', '', $section));
+
+            if (mb_strlen($prose) < self::MINIMUM_SECTION_LENGTH) {
+                $problems[] = sprintf('%s : %d caractères, %d au moins sont attendus', $file, mb_strlen($prose), self::MINIMUM_SECTION_LENGTH);
+
+                continue;
+            }
+
+            if (1 !== preg_match('/^```\w+$/m', $section)) {
+                $problems[] = sprintf('%s : aucun bloc de code', $file);
+
+                continue;
+            }
+
+            if ('README.md' !== $file && 1 !== preg_match('#\]\('.preg_quote($file, '#').'(\#[^)]*)?\)#', $readme)) {
+                $problems[] = sprintf('%s : le README n\'y renvoie pas', $file);
+
+                continue;
+            }
+
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+
+        self::fail(sprintf(
+            'Aucune section « %s » exploitable dans README.md ni docs/*.md%s',
+            $title,
+            [] === $problems ? '.' : " :\n- ".implode("\n- ", $problems),
+        ));
     }
 
     /** @return iterable<string, array{string}> */
-    public static function readmeSections(): iterable
+    public static function majorFeatures(): iterable
     {
-        foreach (['## Webhooks', '## Upload de fichiers', '## E-invoicing', '## Exemples'] as $heading) {
-            yield $heading => [$heading];
+        foreach (['Webhooks', 'Upload de fichiers', 'E-invoicing', 'Exemples'] as $title) {
+            yield $title => [$title];
         }
     }
 
@@ -205,6 +253,55 @@ final class PackagingTest extends TestCase
         self::assertFileExists($path);
 
         return (string) file_get_contents($path);
+    }
+
+    /**
+     * @return list<string> le README puis chaque guide de `docs/`, en chemins
+     *                      relatifs à la racine du dépôt
+     */
+    private static function documentationFiles(): array
+    {
+        $guides = glob(self::projectDir().'/docs/*.md') ?: [];
+        sort($guides);
+
+        return ['README.md', ...array_map(static fn (string $path): string => 'docs/'.basename($path), $guides)];
+    }
+
+    /**
+     * Le contenu d'une section, de son titre (exclu) jusqu'au prochain titre
+     * de même niveau ou de niveau supérieur. Le titre est reconnu par son
+     * début (« Exemples » trouve « # Exemples exécutables ») ; les lignes des
+     * blocs de code, où un `# commentaire` n'est pas un titre, sont ignorées
+     * dans la recherche des bornes.
+     */
+    private static function section(string $markdown, string $title): ?string
+    {
+        $heading = '/^(#{1,6}) '.preg_quote($title, '/').'(?:\s|$)/u';
+        $level = null;
+        $inFence = false;
+        $lines = [];
+
+        foreach (explode("\n", $markdown) as $line) {
+            if (str_starts_with($line, '```')) {
+                $inFence = !$inFence;
+            } elseif (!$inFence && 1 === preg_match('/^(#{1,6}) /', $line, $marker)) {
+                if (null !== $level && \strlen($marker[1]) <= $level) {
+                    break;
+                }
+
+                if (null === $level && 1 === preg_match($heading, $line)) {
+                    $level = \strlen($marker[1]);
+
+                    continue;
+                }
+            }
+
+            if (null !== $level) {
+                $lines[] = $line;
+            }
+        }
+
+        return null === $level ? null : implode("\n", $lines);
     }
 
     /**

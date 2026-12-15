@@ -47,7 +47,7 @@ final class Pennylane
      * Version du paquet, telle qu'annoncée dans le `User-Agent`. À faire
      * évoluer avec le CHANGELOG à chaque release — un test le vérifie.
      */
-    public const string VERSION = '0.1.0';
+    public const string VERSION = '1.0.1';
 
     public const int DEFAULT_MAX_RETRIES = PennylaneConnector::DEFAULT_MAX_RETRIES;
 

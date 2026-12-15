@@ -30,4 +30,8 @@ lève `UnexpectedRequestException` — le test décrit tout ce qui part, ou il
 
 Les réponses d'erreur (`MockPennylane::error(404)`) lèvent les mêmes
 exceptions que l'API réelle (`NotFoundException`, etc.) : le chemin d'échec se
-teste comme le chemin nominal.
+teste comme le chemin nominal. Les clients du mock ne rejouent rien
+(`maxRetries: 0`, voir la
+[politique de nouvelle tentative](erreurs.md#politique-de-nouvelle-tentative)) :
+un `error(429)` ou un `error(503)` lève dès la première réponse, sans délai
+d'attente, et chaque réponse de la file sert une requête et une seule.

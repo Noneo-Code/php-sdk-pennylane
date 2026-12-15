@@ -22,10 +22,14 @@ $pennylane->suppliers()->update(
 
 Pennylane attend ses montants en **chaînes décimales** (`"120.50"`), et le SDK
 refuse tout `float`, dans les corps de requête comme dans les query et les
-filtres :
+filtres. Les DTO et les méthodes typent montants et quantités en `string` (ou
+`int|string`) : sous `declare(strict_types=1)`, un `float` y lève une
+`TypeError` dès l'appel. Là où le type reste ouvert — la valeur d'un filtre,
+un corps de requête —, c'est le SDK qui lève, avant tout envoi :
 
 ```php
 use Noneo\Sdk\Pennylane\Dto\CustomerInvoice\NewProductInvoiceLine;
+use Noneo\Sdk\Pennylane\Filter\FilterSet;
 
 new NewProductInvoiceLine(
     productId: 42,
@@ -33,10 +37,17 @@ new NewProductInvoiceLine(
     rawCurrencyUnitPrice: '120.50',
 );
 
-// InvalidArgumentException : « Le champ « raw_currency_unit_price » a reçu le
-// float 120.5. Pennylane attend les montants en chaîne décimale… »
+// TypeError sous strict_types : rawCurrencyUnitPrice est un ?string.
 new NewProductInvoiceLine(productId: 42, quantity: 1, rawCurrencyUnitPrice: 120.50);
+
+// InvalidArgumentException : « Le champ « amount » a reçu le float 120.5.
+// Pennylane attend les montants en chaîne décimale… »
+FilterSet::make()->gteq('amount', 120.50);
 ```
+
+Sans `strict_types`, PHP convertirait le `float` en chaîne sans prévenir
+(`120.50` devient `"120.5"`) : déclarez-le dans les fichiers qui appellent le
+SDK.
 
 Un `float` PHP ne représente pas exactement un décimal : `json_encode(120.50)`
 écrit `120.5`, et `json_encode(0.1 + 0.2)` écrit `0.30000000000000004`. Une

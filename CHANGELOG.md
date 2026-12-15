@@ -9,6 +9,40 @@ Chaque version publiée porte un tag Git `vX.Y.Z` correspondant à sa section.
 
 ## [Non publié]
 
+### Sécurité
+
+- Les échecs du flux OAuth (`OAuthClient::getAccessToken()`, `refresh()`,
+  `refreshIfExpired()`) levaient l'exception Saloon par défaut, qui retient la
+  `Response`, donc la requête de jeton et le `client_secret` de son corps : un
+  `Sentry::captureException()` suffisait à le journaliser. Ils lèvent
+  désormais les exceptions du SDK (`BadRequestException`,
+  `UnauthorizedException`, `ServerException`…, `RedirectException` sur un
+  3xx), qui ne gardent aucun objet Saloon. Qui interceptait
+  `Saloon\Exceptions\Request\RequestException` autour d'`OAuthClient` doit
+  intercepter `PennylaneException`.
+- Une panne réseau (DNS, TLS, délai dépassé : aucune réponse HTTP) levait la
+  `FatalRequestException` de Saloon, qui retient la requête : en-tête
+  `Authorization` ou `client_secret` d'un appel OAuth. Les quatre connecteurs
+  (Company, Firm, scope d'entreprise, OAuth), envois de fichiers compris, la
+  traduisent désormais en `Exception\ConnectionException`, nouvelle
+  sous-classe de `PennylaneException` dont `status()` vaut `0`. L'exception
+  Saloon n'est pas chaînée, et son message n'est repris qu'expurgé : Guzzle y
+  cite l'URL complète, dont la query porte des filtres (donnée métier, voire
+  personnelle) ; query, fragment et identifiants d'URL sont retirés.
+
+### Corrigé
+
+- Les clients de `MockPennylane` (`pennylane()`, `firm()`) gardaient la
+  politique de rejeu par défaut : un `error(429)` ou un `error(5xx)` était
+  rejoué jusqu'à trois fois, avec de vrais délais d'attente (près de 3 s par
+  test), et chaque rejeu consommait la réponse suivante d'une file
+  séquentielle, d'où une `UnexpectedRequestException` à la place de
+  l'exception attendue. Ils sont désormais construits avec `maxRetries: 0`.
+- `Pennylane::VERSION`, et avec elle l'en-tête `User-Agent` de toutes les
+  requêtes (`noneo-sdk-pennylane/x.y.z`), annonçait encore `0.1.0` depuis la
+  1.0.0 : la constante n'avait pas suivi les publications. Elle est réalignée
+  sur la dernière version du CHANGELOG, ce que vérifie un test.
+
 ## [1.0.1] - 2026-11-25
 
 ### Corrigé

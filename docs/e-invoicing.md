@@ -21,6 +21,9 @@ $import = $pennylane->customerInvoices()->importEInvoice(
 $pennylane->customerInvoices()->sendToPa($import->id);
 ```
 
+Une facture fournisseur reçue hors plateforme s'importe de même par
+`supplierInvoices()->importEInvoice()`, sans `sendToPa`.
+
 Pennylane garde un import générique, `eInvoices()->import()`, où le sens est
 porté par un `EInvoiceImportType` plutôt que par la ressource appelée. Il est
 **déprécié** et n'accepte aucune option d'import : préférez les deux méthodes
@@ -47,9 +50,12 @@ Les factures fournisseur arrivent en `waiting_for_validation`
 énumération de motifs :
 
 ```php
+use Noneo\Sdk\Pennylane\Dto\SupplierInvoice\SupplierEInvoiceDisputeReason;
+use Noneo\Sdk\Pennylane\Dto\SupplierInvoice\SupplierEInvoiceRefusalReason;
+
 $pennylane->supplierInvoices()->approveEInvoice(42);
-$pennylane->supplierInvoices()->disputeEInvoice(42, SupplierEInvoiceDisputeReason::WrongAmount);
-$pennylane->supplierInvoices()->refuseEInvoice(42, SupplierEInvoiceRefusalReason::Other);
+$pennylane->supplierInvoices()->disputeEInvoice(42, SupplierEInvoiceDisputeReason::IncorrectUnitPrices);
+$pennylane->supplierInvoices()->refuseEInvoice(42, SupplierEInvoiceRefusalReason::DuplicateInvoice);
 ```
 
 ## Immatriculation

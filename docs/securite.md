@@ -13,7 +13,7 @@ Trois invariants s'appliquent à tous les connecteurs (`Pennylane`,
   `RedirectException`. Une API JSON ne redirige pas ; suivre un 301 rejouerait
   l'en-tête `Authorization` vers l'hôte annoncé par la réponse — un tiers,
   potentiellement.
-- **`User-Agent` identifiant**, de la forme `noneo-sdk-pennylane/0.1.0`, pour
+- **`User-Agent` identifiant**, de la forme `noneo-sdk-pennylane/x.y.z`, pour
   que le support Pennylane retrouve nos appels dans leurs journaux. La version
   vit dans `Pennylane::VERSION` et suit le CHANGELOG.
 
@@ -24,6 +24,13 @@ webhook, `AccessToken` OAuth — est marqué `#[\SensitiveParameter]`. PHP rempl
 alors sa valeur par `Object(SensitiveParameterValue)` dans les arguments de
 trace. Un test relit `src/` à chaque exécution et refuse tout nouveau paramètre
 au nom évocateur qui oublierait l'attribut.
+
+Les pannes réseau sont couvertes elles aussi. Sans réponse HTTP, Saloon
+lève une `FatalRequestException` qui retient la requête — en-tête
+`Authorization`, ou `client_secret` d'un appel OAuth. Le SDK la traduit en
+`ConnectionException` sans la chaîner, et n'en reprend que le message, expurgé
+de la query, du fragment et des identifiants des URL qu'il cite : la query
+porte des filtres, donc de la donnée métier, voire personnelle.
 
 **Réglage d'exploitation à vérifier :** activez
 

@@ -1,7 +1,9 @@
 # noneo/sdk-pennylane
 
-SDK PHP pour l'API [Pennylane](https://pennylane.readme.io) — Company API v2
-et Firm API v1.
+SDK PHP pour l'API [Pennylane](https://pennylane.readme.io) (Company v2 et
+Firm v1) : facturation, comptabilité, banque, e-invoicing et webhooks.
+`Pennylane` parle à la Company API d'une entreprise, `PennylaneFirm` à la Firm
+API d'un cabinet comptable et de son portefeuille de clients.
 
 > [!IMPORTANT]
 > Le dépôt d'origine vit sur
@@ -9,9 +11,9 @@ et Firm API v1.
 > GitHub n'en est qu'un **miroir en lecture seule** : issues et merge requests
 > se font sur le GitLab.
 
-Le paquet est **agnostique de tout framework** : il ne dépend ni de Symfony,
-ni de Laravel, et s'utilise par simple injection de dépendances. Les méthodes
-de ressource rendent des DTO typés, jamais une réponse brute ; les montants
+Le paquet est **agnostique de tout framework** : il ne dépend ni de Symfony, ni
+de Laravel, et s'utilise par simple injection de dépendances. Les méthodes de
+ressource rendent des DTO typés, jamais une réponse brute ; les montants
 voyagent en chaînes décimales, jamais en `float`.
 
 ## Installation
@@ -34,6 +36,23 @@ $pennylane = new Pennylane($companyToken);
 $invoice = $pennylane->customerInvoices()->get(42);
 echo $invoice->amount;
 ```
+
+Le client cabinet, OAuth 2.0 et les dépendances sont décrits dans
+[docs/demarrage.md](docs/demarrage.md).
+
+### Sous Symfony
+
+Le client se déclare comme n'importe quel service :
+
+```yaml
+# config/services.yaml
+services:
+    Noneo\Sdk\Pennylane\Pennylane:
+        arguments:
+            $apiToken: '%env(PENNYLANE_TOKEN)%'
+```
+
+Il s'injecte ensuite par son type, `Noneo\Sdk\Pennylane\Pennylane`.
 
 ## Documentation
 
@@ -61,6 +80,14 @@ La documentation complète vit dans [`docs/`](docs/README.md) :
 composer install
 composer check   # test + stan + cs + schema, comme en CI
 ```
+
+- `composer test` — suite unitaire : ni réseau, ni jeton.
+- `composer test:integration` — suite contre l'API réelle ; elle s'ignore sans
+  `PENNYLANE_API_TOKEN`.
+- `composer stan` — PHPStan niveau `max`.
+- `composer cs` — PHP-CS-Fixer (`@Symfony`), en lecture seule.
+- `composer schema` — fixtures et enums confrontés aux specs OpenAPI
+  committées.
 
 Le détail des suites de tests et de l'outillage OpenAPI est dans
 [docs/developpement.md](docs/developpement.md).

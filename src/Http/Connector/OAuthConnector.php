@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Noneo\Sdk\Pennylane\Http\Connector;
 
 use Noneo\Sdk\Pennylane\Concerns\AppliesPennylaneTimeouts;
+use Noneo\Sdk\Pennylane\Concerns\HandlesPennylaneErrors;
 use Noneo\Sdk\Pennylane\Concerns\SecuresPennylaneTransport;
 use Saloon\Helpers\OAuth2\OAuthConfig;
 use Saloon\Http\Connector;
@@ -14,12 +15,18 @@ use Saloon\Traits\OAuth2\AuthorizationCodeGrant;
  * Transport Saloon du flux Authorization Code. Détail d'implémentation de
  * {@see \Noneo\Sdk\Pennylane\Auth\OAuthClient}.
  *
+ * `HandlesPennylaneErrors` n'est pas là par symétrie avec les autres
+ * connecteurs : les requêtes de jeton portent le `client_secret` dans leur
+ * corps, et l'exception Saloon par défaut retiendrait la `Response`, donc la
+ * requête et ce secret. Les exceptions du SDK n'en gardent que des copies.
+ *
  * @internal
  */
 final class OAuthConnector extends Connector
 {
     use AppliesPennylaneTimeouts;
     use AuthorizationCodeGrant;
+    use HandlesPennylaneErrors;
     use SecuresPennylaneTransport;
 
     /**
